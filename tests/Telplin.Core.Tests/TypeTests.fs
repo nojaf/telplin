@@ -734,6 +734,7 @@ module Telplin
 
 open System.Runtime.CompilerServices
 
+[<System.Runtime.CompilerServices.Extension>]
 [<Class>]
 type Foo =
     [<Extension>]
@@ -758,7 +759,32 @@ module Telplin
 
 open System.Runtime.CompilerServices
 
+[<System.Runtime.CompilerServices.Extension>]
 [<ClassAttribute>]
+type Foo =
+    [<Extension>]
+    static member PlusOne: a: int -> int
+"""
+
+[<Test>]
+let ``class with C# extension method and Extension on the type`` () =
+    assertSignature
+        """
+module Telplin
+
+open System.Runtime.CompilerServices
+
+[<Class; Extension>]
+type Foo =
+    [<Extension>]
+    static member PlusOne (a:int) : int = a + 1
+"""
+        """
+module Telplin
+
+open System.Runtime.CompilerServices
+
+[<Class; Extension>]
 type Foo =
     [<Extension>]
     static member PlusOne: a: int -> int
@@ -782,6 +808,7 @@ module Telplin
 
 open System.Runtime.CompilerServices
 
+[<System.Runtime.CompilerServices.Extension>]
 [<Microsoft.FSharp.Core.Class>]
 type Foo =
     [<Extension>]

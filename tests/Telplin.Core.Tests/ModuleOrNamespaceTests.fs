@@ -165,3 +165,90 @@ module Telplin
 
 val x: int
 """
+
+[<Test>]
+let ``module with C# extension function`` () =
+    assertSignature
+        """
+module Telplin
+
+open System.Runtime.CompilerServices
+
+[<Extension>]
+let plusOne (a : int) = a + 1
+"""
+        """
+[<System.Runtime.CompilerServices.Extension>]
+module Telplin
+
+open System.Runtime.CompilerServices
+
+[<Extension>]
+val plusOne: a: int -> int
+"""
+
+[<Test>]
+let ``module with dotted name and C# extension function`` () =
+    assertSignature
+        """
+module A.Telplin
+
+open System.Runtime.CompilerServices
+
+[<Extension>]
+let plusOne (a : int) = a + 1
+"""
+        """
+[<System.Runtime.CompilerServices.Extension>]
+module A.Telplin
+
+open System.Runtime.CompilerServices
+
+[<Extension>]
+val plusOne: a: int -> int
+"""
+
+[<Test>]
+let ``nested module with C# extension function`` () =
+    assertSignature
+        """
+module Telplin
+
+open System.Runtime.CompilerServices
+
+module Inner =
+    [<Extension>]
+    let plusOne (a : int) = a + 1
+"""
+        """
+module Telplin
+
+open System.Runtime.CompilerServices
+
+[<System.Runtime.CompilerServices.Extension>]
+module Inner =
+    [<Extension>]
+    val plusOne: a: int -> int
+"""
+
+[<Test>]
+let ``module with Extension already on it`` () =
+    assertSignature
+        """
+[<System.Runtime.CompilerServices.Extension>]
+module Telplin
+
+open System.Runtime.CompilerServices
+
+[<Extension>]
+let plusOne (a : int) = a + 1
+"""
+        """
+[<System.Runtime.CompilerServices.Extension>]
+module Telplin
+
+open System.Runtime.CompilerServices
+
+[<Extension>]
+val plusOne: a: int -> int
+"""

@@ -87,6 +87,18 @@ type TypedTreeInfoResolver
         checkFileResults : FSharpCheckFileResults
     )
     =
+    /// The type or module whose name has this range.
+    let tryFindEntity (range : range) : FSharpEntity option =
+        let line = sourceText.GetLineString (range.StartLine - 1)
+        let name = sourceText.GetContentAt range
+
+        checkFileResults.GetSymbolUsesAtLocation (range.StartLine, range.EndColumn, line, [ name ])
+        |> List.tryPick (fun symbolUse ->
+            match symbolUse.Symbol with
+            | :? FSharpEntity as entity -> Some entity
+            | _ -> None
+        )
+
     member val Defines = defines
     member val IncludePrivateBindings = includePrivateBindings
     member _.KeepBinding (nameRange : range) : bool = keepBinding nameRange
@@ -152,21 +164,7 @@ type TypedTreeInfoResolver
 
     member _.IsStructWithoutComparison (range : range) =
         try
-            let line = sourceText.GetLineString (range.StartLine - 1)
-            let name = sourceText.GetContentAt range
-
-            let allSymbols =
-                checkFileResults.GetSymbolUsesAtLocation (range.StartLine, range.EndColumn, line, [ name ])
-
-            let entityOpt =
-                allSymbols
-                |> List.tryPick (fun symbolUse ->
-                    match symbolUse.Symbol with
-                    | :? FSharpEntity as entity -> Some entity
-                    | _ -> None
-                )
-
-            match entityOpt with
+            match tryFindEntity range with
             | None -> Error "No FSharpEntity was found"
             | Some entity ->
 
@@ -183,6 +181,19 @@ type TypedTreeInfoResolver
 
             Ok (entity.IsValueType && not entity.IsEnum && doesNotHaveIComparable ())
 
+        with ex ->
+            Error ex.Message
+
+    member _.HasExtensionAttribute (range : range) =
+        try
+            match tryFindEntity range with
+            | None -> Error "No FSharpEntity was found"
+            // The compiler adds the attribute to a struct too, but rejects it on a struct in a signature (FS0842).
+            | Some entity when entity.IsValueType -> Ok false
+            | Some entity ->
+                entity.Attributes
+                |> Seq.exists (fun a -> a.AttributeType.FullName = "System.Runtime.CompilerServices.ExtensionAttribute")
+                |> Ok
         with ex ->
             Error ex.Message
 

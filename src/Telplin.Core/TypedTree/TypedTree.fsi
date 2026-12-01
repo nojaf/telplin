@@ -16,6 +16,9 @@ type TypedTreeInfoResolver =
     member GetValTextForConstructor : range : range -> Result<string, string>
     /// Verifies if an FSharpEntity is a struct without the IComparison interface.
     member IsStructWithoutComparison : range : range -> Result<bool, string>
+    /// Verifies if an FSharpEntity that is not a struct carries `System.Runtime.CompilerServices.ExtensionAttribute`,
+    /// written in the source or added by the compiler because a member has it. A type or a module.
+    member HasExtensionAttribute : range : range -> Result<bool, string>
     member Defines : string list
     member IncludePrivateBindings : bool
     /// Whether the module-level binding whose name has this range belongs in the signature.

@@ -352,6 +352,30 @@ let mkMembers (resolver : TypedTreeInfoResolver) (ms : MemberDefn list) : Member
         ms
 
 /// <summary>
+/// To overcome: warning FS3888: The attribute 'Extension' is present on 'Foo' in the implementation but not in the signature.
+/// The compiler adds `[&lt;Extension&gt;]` to a type or module when one of its members has it, but only in the implementation.
+/// The signature has to state it on the type or module as well.
+/// </summary>
+/// <param name="resolver">Resolves information from the Typed tree.</param>
+/// <param name="nameRange">The range of the name of the type or module.</param>
+/// <param name="attributes">The attributes of the type or module in the signature.</param>
+let addInferredExtensionAttribute
+    (resolver : TypedTreeInfoResolver)
+    (nameRange : range)
+    (attributes : MultipleAttributeListNode option)
+    : MultipleAttributeListNode option
+    =
+    match resolver.HasExtensionAttribute nameRange.FCSRange with
+    | Error _
+    | Ok false -> attributes
+    | Ok true ->
+
+    if hasAnyAttribute (set [| "Extension" ; "ExtensionAttribute" |]) attributes then
+        attributes
+    else
+        addAttribute "System.Runtime.CompilerServices.Extension" attributes
+
+/// <summary>
 /// Map a TypeDefn to its signature counterpart.
 /// A lot of information can typically be re-used when the same syntax applies.
 /// The most important things that need mapping are the implicit constructor and the type members.
@@ -421,6 +445,9 @@ let mkTypeDefn
                 attributes
             else
                 addAttribute "NoComparison" attributes
+
+        let attributes =
+            addInferredExtensionAttribute resolver (Type.Node sourceTypeName.Identifier).Range attributes
 
         let leadingKeyword =
             if forceAndKeyword then
@@ -679,7 +706,7 @@ let mkModuleDecl (resolver : TypedTreeInfoResolver) (mdl : ModuleDecl) : ModuleD
         let sigNestedModule =
             NestedModuleNode (
                 nestedModule.XmlDoc,
-                nestedModule.Attributes,
+                addInferredExtensionAttribute resolver nestedModule.Identifier.Range nestedModule.Attributes,
                 nestedModule.Module,
                 nestedModule.Accessibility,
                 false,
@@ -749,7 +776,29 @@ let mkModuleOrNamespace
             (mkModuleDecl resolver >> toItemResult)
             moduleNode.Declarations
 
-    ModuleOrNamespaceNode (moduleNode.Header, decls, zeroRange), errors
+    let header =
+        let headerWithName =
+            moduleNode.Header
+            |> Option.bind (fun header -> header.Name |> Option.map (fun name -> header, name))
+
+        match headerWithName with
+        | Some (header, name) when
+            header.LeadingKeyword.Content
+            |> List.exists (fun keyword -> keyword.Text = "module")
+            ->
+            ModuleOrNamespaceHeaderNode (
+                header.XmlDoc,
+                addInferredExtensionAttribute resolver name.Range header.Attributes,
+                header.LeadingKeyword,
+                header.Accessibility,
+                header.IsRecursive,
+                header.Name,
+                header.Range
+            )
+            |> Some
+        | _ -> moduleNode.Header
+
+    ModuleOrNamespaceNode (header, decls, zeroRange), errors
 
 type Signature =
     {
