@@ -11,10 +11,15 @@ updates:
     schedule:
       interval: "monthly"
     groups:
-      compiler:
+      nuget:
         patterns:
-          - "FSharp.Core"
-          - "FSharp.Compiler.Service"
-        update-types:
-          - "minor"
-          - "patch"
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/tool/client"
+    schedule:
+      interval: "monthly"
+    groups:
+      npm:
+        patterns:
+          - "*"
