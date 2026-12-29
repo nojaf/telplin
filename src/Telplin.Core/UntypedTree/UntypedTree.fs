@@ -361,11 +361,11 @@ let mkMembers (resolver : TypedTreeInfoResolver) (ms : MemberDefn list) : Member
 /// <param name="attributes">The attributes of the type or module in the signature.</param>
 let addInferredExtensionAttribute
     (resolver : TypedTreeInfoResolver)
-    (nameRange : range)
+    (nameRange : FSharp.Compiler.Text.range)
     (attributes : MultipleAttributeListNode option)
     : MultipleAttributeListNode option
     =
-    match resolver.HasExtensionAttribute nameRange.FCSRange with
+    match resolver.HasExtensionAttribute nameRange with
     | Error _
     | Ok false -> attributes
     | Ok true ->
@@ -447,7 +447,7 @@ let mkTypeDefn
                 addAttribute "NoComparison" attributes
 
         let attributes =
-            addInferredExtensionAttribute resolver (Type.Node sourceTypeName.Identifier).Range attributes
+            addInferredExtensionAttribute resolver (Type.Node sourceTypeName.Identifier).Range.FCSRange attributes
 
         let leadingKeyword =
             if forceAndKeyword then
@@ -706,7 +706,7 @@ let mkModuleDecl (resolver : TypedTreeInfoResolver) (mdl : ModuleDecl) : ModuleD
         let sigNestedModule =
             NestedModuleNode (
                 nestedModule.XmlDoc,
-                addInferredExtensionAttribute resolver nestedModule.Identifier.Range nestedModule.Attributes,
+                addInferredExtensionAttribute resolver nestedModule.Identifier.Range.FCSRange nestedModule.Attributes,
                 nestedModule.Module,
                 nestedModule.Accessibility,
                 false,
@@ -781,20 +781,26 @@ let mkModuleOrNamespace
             moduleNode.Header
             |> Option.bind (fun header -> header.Name |> Option.map (fun name -> header, name))
 
-        match headerWithName with
-        | Some (header, name) when
+        match headerWithName, resolver.ImplicitModule with
+        | Some (header, name), _ when
             header.LeadingKeyword.Content
             |> List.exists (fun keyword -> keyword.Text = "module")
             ->
             ModuleOrNamespaceHeaderNode (
                 header.XmlDoc,
-                addInferredExtensionAttribute resolver name.Range header.Attributes,
+                addInferredExtensionAttribute resolver name.Range.FCSRange header.Attributes,
                 header.LeadingKeyword,
                 header.Accessibility,
                 header.IsRecursive,
                 header.Name,
                 header.Range
             )
+            |> Some
+        | None, Some (name, nameRange) ->
+            // Only the last file of an application can omit its module declaration. Its signature comes first.
+            let attributes = addInferredExtensionAttribute resolver nameRange None
+
+            ModuleOrNamespaceHeaderNode (None, attributes, mtn "module", None, false, Some (iln name), zeroRange)
             |> Some
         | _ -> moduleNode.Header
 

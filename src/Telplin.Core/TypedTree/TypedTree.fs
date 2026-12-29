@@ -11,6 +11,7 @@ open FSharp.Compiler.Diagnostics
 open FSharp.Compiler.Text
 open FSharp.Compiler.CodeAnalysis
 open FSharp.Compiler.Symbols
+open FSharp.Compiler.Syntax
 open Telplin.Core.TypedTree.FSharpProjectExtensions
 
 /// FCS prints a `DefaultParameterValue` whose value is the default of a struct as `(default :> obj)`,
@@ -82,6 +83,7 @@ type TypedTreeInfoResolver
     (
         defines,
         includePrivateBindings,
+        implicitModule,
         keepBinding : range -> bool,
         sourceText : ISourceText,
         checkFileResults : FSharpCheckFileResults
@@ -101,6 +103,7 @@ type TypedTreeInfoResolver
 
     member val Defines = defines
     member val IncludePrivateBindings = includePrivateBindings
+    member internal _.ImplicitModule = implicitModule
     member _.KeepBinding (nameRange : range) : bool = keepBinding nameRange
 
     member _.GetValText (name, range : range, predicate) =
@@ -246,6 +249,27 @@ let bindingsUsedElsewhere (projectResults : FSharpCheckProjectResults) (sourceFi
             && declaration.StartColumn <= nameRange.EndColumn
         )
 
+/// Use the name FCS derived from the real file name, including any dotted segments.
+let private tryImplicitModule (tree : ParsedInput) =
+    match tree with
+    | ParsedInput.ImplFile input when input.IsExe && input.IsLastCompiland && not input.IsScript ->
+        match input.Contents with
+        | [ SynModuleOrNamespace (longId = (first :: _ as ids) ; kind = SynModuleOrNamespaceKind.AnonModule) ] ->
+            let name =
+                ids
+                |> List.map (fun id ->
+                    // FCS leaves a lone underscore as it is, but `module _` does not parse.
+                    if id.idText = "_" then
+                        "``_``"
+                    else
+                        PrettyNaming.NormalizeIdentifierBackticks id.idText
+                )
+                |> String.concat "."
+
+            Some (name, first.idRange)
+        | _ -> None
+    | _ -> None
+
 let mkResolverFor
     (checker : FSharpChecker)
     sourceFileName
@@ -254,7 +278,7 @@ let mkResolverFor
     includePrivateBindings
     (keepBinding : range -> bool)
     =
-    let _, checkFileAnswer =
+    let parseResults, checkFileAnswer =
         checker.ParseAndCheckFileInProject (sourceFileName, 1, sourceText, projectOptions)
         |> Async.RunSynchronously
 
@@ -271,6 +295,7 @@ let mkResolverFor
             TypedTreeInfoResolver (
                 projectOptions.Defines,
                 includePrivateBindings,
+                tryImplicitModule parseResults.ParseTree,
                 keepBinding,
                 sourceText,
                 checkFileResults
