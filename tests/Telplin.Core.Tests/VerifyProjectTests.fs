@@ -88,6 +88,7 @@ let private assertApplicationSignature fileName (implementation : string) expect
 [<TestCase("my-app.fs", "``My-app``")>]
 [<TestCase("app.entry.fs", "App.entry")>]
 [<TestCase("my.type.fs", "My.``type``")>]
+[<TestCase("_.fs", "``_``")>]
 let ``the signature of an application's last file names its implicit module, 393`` fileName moduleName =
     assertApplicationSignature
         fileName

@@ -4,7 +4,7 @@
 
 ### Fixed
 * The signature of an application's last file now names its implicit module when the implementation omits the module declaration, so the signature compiles without FS0222. [#393](https://github.com/nojaf/telplin/issues/393)
-* A type or module that gets its `[<Extension>]` attribute from the compiler, because one of its members or functions has it, now has the attribute in the signature too. Newer compilers warn when it is missing there (FS3888). Structs are left out, the compiler rejects the attribute on a struct in a signature.
+* A type or module that gets its `[<Extension>]` attribute from the compiler, because one of its members or functions has it, now has the attribute in the signature too. Newer compilers report FS3888 when it is missing there, as a warning or, with F# 11, as an error. Structs do not get the attribute, because the compiler warns about it on a struct (FS0842). The signature of a struct with an extension member can therefore still give FS3888, see [dotnet/fsharp#21053](https://github.com/dotnet/fsharp/issues/21053).
 
 ## [0.18.0] - 2026-10-23
 

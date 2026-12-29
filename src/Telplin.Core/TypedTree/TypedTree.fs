@@ -257,7 +257,13 @@ let private tryImplicitModule (tree : ParsedInput) =
         | [ SynModuleOrNamespace (longId = (first :: _ as ids) ; kind = SynModuleOrNamespaceKind.AnonModule) ] ->
             let name =
                 ids
-                |> List.map (fun id -> PrettyNaming.NormalizeIdentifierBackticks id.idText)
+                |> List.map (fun id ->
+                    // FCS leaves a lone underscore as it is, but `module _` does not parse.
+                    if id.idText = "_" then
+                        "``_``"
+                    else
+                        PrettyNaming.NormalizeIdentifierBackticks id.idText
+                )
                 |> String.concat "."
 
             Some (name, first.idRange)
