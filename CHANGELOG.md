@@ -1,9 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.18.1] - 2026-12-29
 
 ### Fixed
 * The signature of an application's last file now names its implicit module when the implementation omits the module declaration, so the signature compiles without FS0222. [#393](https://github.com/nojaf/telplin/issues/393)
+* A type or module that gets its `[<Extension>]` attribute from the compiler, because one of its members or functions has it, now has the attribute in the signature too. Newer compilers warn when it is missing there (FS3888). Structs are left out, the compiler rejects the attribute on a struct in a signature.
 
 ## [0.18.0] - 2026-10-23
 

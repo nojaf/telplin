@@ -118,3 +118,17 @@ open System.Runtime.CompilerServices
 [<Extension>]
 val plusOne: x: int -> int
 """
+
+[<Test>]
+let ``an interpolated string with several format specifiers type checks, 409`` () =
+    assertSignature
+        "
+module Lib
+
+let f (b: int) : string = $\"%04d{b}: %d{b}\"
+"
+        "
+module Lib
+
+val f: b: int -> string
+"
