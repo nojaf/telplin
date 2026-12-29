@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+* The signature of an application's last file now names its implicit module when the implementation omits the module declaration, so the signature compiles without FS0222. [#393](https://github.com/nojaf/telplin/issues/393)
+
 ## [0.18.0] - 2026-10-23
 
 ### Changed

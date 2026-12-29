@@ -1,6 +1,8 @@
 module Telplin.Core.Tests.VerifyProjectTests
 
 open System.IO
+open FSharp.Compiler.CodeAnalysis
+open FSharp.Compiler.Text
 open NUnit.Framework
 open Telplin.Core
 open Telplin.Core.Tests.TestHelper
@@ -44,3 +46,74 @@ val visible: x: int -> int
         Assert.That (diagnostics, Is.Empty, sprintf "%A" diagnostics)
     finally
         File.Delete implementationPath
+
+/// Keep the same file name when generating and checking the signature, as the module name depends on it.
+let private assertApplicationSignature fileName (implementation : string) expectedSignature =
+    let directory = Directory.CreateTempSubdirectory ()
+    let path = Path.Combine (directory.FullName, fileName)
+
+    let options =
+        { options with
+            SourceFiles = [| path |]
+            OtherOptions =
+                options.OtherOptions
+                |> Array.map (fun arg -> if arg = "--target:library" then "--target:exe" else arg)
+        }
+
+    try
+        File.WriteAllText (path, implementation)
+
+        let resolver =
+            TypedTree.Resolver.mkResolverFor
+                (FSharpChecker.Create (useTransparentCompiler = true))
+                path
+                (SourceText.ofString implementation)
+                options
+                false
+                TypedTree.Resolver.keepEveryBinding
+
+        let signature = UntypedTree.Writer.mkSignature resolver implementation
+        Assert.That (signature.Errors, Is.Empty)
+
+        let diagnostics =
+            TypedTree.Resolver.typeCheckProjectWithSignatures options [ path, signature.Code ]
+
+        Assert.That (diagnostics, Is.Empty, sprintf "%A" diagnostics)
+        shouldEqualWithPrepend expectedSignature signature.Code
+    finally
+        File.Delete path
+        directory.Delete ()
+
+[<TestCase("program.fs", "Program")>]
+[<TestCase("my-app.fs", "``My-app``")>]
+[<TestCase("app.entry.fs", "App.entry")>]
+let ``the signature of an application's last file names its implicit module, 393`` fileName moduleName =
+    assertApplicationSignature
+        fileName
+        "[<EntryPoint>]\nlet main _ = 0"
+        $"""
+module %s{moduleName}
+
+[<EntryPoint>]
+val main: string array -> int
+"""
+
+[<Test>]
+let ``an implicit module keeps its inferred Extension attribute, 393`` () =
+    assertApplicationSignature
+        "Program.fs"
+        """
+open System.Runtime.CompilerServices
+
+[<Extension>]
+let plusOne (x: int) = x + 1
+"""
+        """
+[<System.Runtime.CompilerServices.Extension>]
+module Program
+
+open System.Runtime.CompilerServices
+
+[<Extension>]
+val plusOne: x: int -> int
+"""

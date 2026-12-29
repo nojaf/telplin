@@ -21,6 +21,8 @@ type TypedTreeInfoResolver =
     member HasExtensionAttribute : range : range -> Result<bool, string>
     member Defines : string list
     member IncludePrivateBindings : bool
+    /// The name and range FCS inferred for an application's implicit module.
+    member internal ImplicitModule : (string * range) option
     /// Whether the module-level binding whose name has this range belongs in the signature.
     member KeepBinding : nameRange : range -> bool
 
