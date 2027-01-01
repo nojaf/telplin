@@ -3,28 +3,28 @@
   "isRoot": true,
   "tools": {
     "amazon.lambda.tools": {
-      "version": "7.0.0",
+      "version": "7.1.2",
       "commands": [
         "dotnet-lambda"
       ],
       "rollForward": false
     },
     "fsdocs-tool": {
-      "version": "23.0.0-alpha.12",
+      "version": "23.0.0-rc.1",
       "commands": [
         "fsdocs"
       ],
       "rollForward": false
     },
     "fsharp-analyzers": {
-      "version": "0.43.0",
+      "version": "0.43.1",
       "commands": [
         "fsharp-analyzers"
       ],
       "rollForward": false
     },
     "fantomas": {
-      "version": "9.0.0-alpha-002",
+      "version": "9.0.0-alpha-004",
       "commands": [
         "fantomas"
       ],
